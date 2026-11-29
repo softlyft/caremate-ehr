@@ -30,7 +30,8 @@ describe('SignInPage', () => {
   });
 
   function expectSigninPageRendered(): void {
-    expect(screen.getByText('Sign in to Provider')).toBeInTheDocument();
+    expect(screen.getByText('Sign in to CareMate')).toBeInTheDocument();
+    expect(screen.getAllByRole('img', { name: 'CareMate EHR' }).length).toBeGreaterThan(0);
     expect(screen.getByRole('button', { name: 'Continue' })).toBeInTheDocument();
   }
 
