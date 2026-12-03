@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Copyright Orangebot, Inc. and Medplum contributors
 // SPDX-License-Identifier: Apache-2.0
 import type { Patient, ProjectMembership } from '@medplum/fhirtypes';
+import { ehrFeatures } from '../../caremate/configuration/features';
 import { hasDoseSpotIdentifier, hasScriptSureIdentifier } from '../../components/utils';
 
 export function patientPathPrefix(patientId: string): string {
@@ -52,6 +53,14 @@ export function getPatientPageTabs(
   const hasDoseSpot = options?.hasDoseSpotAccess ?? hasDoseSpotIdentifier(membership);
   const hasScriptSure = hasScriptSureIdentifier(membership);
   return PatientPageTabs.filter((tab) => {
+    // The visit workspace is the chart. These tabs are the upstream US boards
+    // (e-prescribing, lab ordering, devices, care plans, task inbox, export).
+    if (
+      ehrFeatures.encounterWorkspace === 'caremate' &&
+      ['tasks', 'meds', 'orders', 'devices', 'careplan', 'message', 'export'].includes(tab.id)
+    ) {
+      return false;
+    }
     if (tab.id === 'dosespot') {
       return hasDoseSpot;
     }
@@ -59,7 +68,9 @@ export function getPatientPageTabs(
       return hasScriptSure;
     }
     return true;
-  });
+  }).map((tab) =>
+    ehrFeatures.encounterWorkspace === 'caremate' && tab.id === 'encounter' ? { ...tab, label: 'Encounter' } : tab
+  );
 }
 
 export const PatientPageTabs: PatientPageTabInfo[] = [

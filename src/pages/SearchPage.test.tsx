@@ -37,6 +37,7 @@ describe('SearchPage', () => {
               <Route path="/" element={<SearchPage />} />
               <Route path="/:resourceType" element={<SearchPage />} />
               <Route path="/:resourceType/new" element={<div>New Resource</div>} />
+              <Route path="/onboarding" element={<div>CareMate onboarding</div>} />
               <Route path="/Patient/:patientId/:resourceType/:id" element={<div>Patient Resource</div>} />
               <Route path="/:resourceType/:id" element={<div>Resource Detail</div>} />
             </Routes>
@@ -224,6 +225,19 @@ describe('SearchPage', () => {
     });
 
     expect(await screen.findByText('Resource Detail')).toBeInTheDocument();
+  });
+
+  test('New patient button opens CareMate onboarding', async () => {
+    await setup('/Patient');
+    expect(await screen.findByLabelText('New Patient')).toBeInTheDocument();
+
+    await act(async () => {
+      fireEvent.click(screen.getByLabelText('New Patient'));
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText('CareMate onboarding')).toBeInTheDocument();
+    });
   });
 
   test('New button navigates to new resource page', async () => {

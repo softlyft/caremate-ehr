@@ -8,6 +8,7 @@ import { Loading, SearchControl, useMedplum } from '@medplum/react';
 import type { JSX } from 'react';
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
+import { ehrFeatures } from '../caremate/configuration/features';
 import { useResourceType } from './resource/useResourceType';
 import classes from './SearchPage.module.css';
 
@@ -49,7 +50,11 @@ export function SearchPage(): JSX.Element {
         onClick={(e) => navigate(getResourceUrl(e.resource))?.catch(console.error)}
         onAuxClick={(e) => window.open(getResourceUrl(e.resource), '_blank')}
         onNew={() => {
-          navigate(`/${search.resourceType}/new`)?.catch(console.error);
+          const destination =
+            search.resourceType === 'Patient' && ehrFeatures.patientRegistration === 'caremate'
+              ? '/onboarding'
+              : `/${search.resourceType}/new`;
+          navigate(destination)?.catch(console.error);
         }}
         onChange={(e) => {
           navigate(`/${search.resourceType}${formatSearchQuery(e.definition)}`)?.catch(console.error);

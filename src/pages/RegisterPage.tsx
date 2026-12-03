@@ -38,7 +38,6 @@ export function RegisterPage(): JSX.Element | null {
         // Otherwise we get caught in a React render loop
         window.location.href = '/';
       }}
-      googleClientId={import.meta.env.GOOGLE_CLIENT_ID}
       recaptchaSiteKey={import.meta.env.RECAPTCHA_SITE_KEY}
       login={searchParams.get('login') || undefined}
       onSignIn={() => navigate('/signin')?.catch(console.error)}
