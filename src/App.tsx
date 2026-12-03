@@ -10,6 +10,7 @@ import {
   IconBook2,
   IconCalendarEvent,
   IconClipboardCheck,
+  IconLayoutDashboard,
   IconMail,
   IconPill,
   IconPrinter,
@@ -22,14 +23,21 @@ import type { JSX } from 'react';
 import { Suspense, useState } from 'react';
 import { Navigate, Route, Routes, useLocation, useSearchParams } from 'react-router';
 import { CareMateLogo } from './caremate/brand/CareMateLogo';
+import { ehrFeatures } from './caremate/configuration/features';
+import { DashboardPage } from './caremate/dashboard/DashboardPage';
+import { EncounterListPage, EncounterRedirect } from './caremate/encounter/EncounterListPage';
+import { StartVisitPage, VisitHome } from './caremate/encounter/StartVisitPage';
+import { VisitWorkspace } from './caremate/encounter/VisitWorkspace';
+import { OnboardingPage } from './caremate/onboarding/OnboardingPage';
+import './caremate/theme/caremate.css';
 import { hasScriptSureIdentifier } from './components/utils';
 import { useDoseSpotAccess } from './hooks/useDoseSpotAccess';
 import './index.css';
-import './caremate/theme/caremate.css';
 import { ScriptSurePracticeProvider } from './scriptsure/ScriptSurePractice';
 
 const SETUP_DISMISSED_KEY = 'medplum-provider-setup-completed';
 const PROVIDER_HIDE_GET_STARTED_SETTING = 'hideGetStarted';
+const PATIENT_HOME = '/Patient?_count=20&_fields=name,email,gender&_sort=-_lastUpdated';
 
 import { EncountersPage } from './pages/encounter/EncountersPage';
 import { FaxPage } from './pages/fax/FaxPage';
@@ -90,6 +98,8 @@ export function App(): JSX.Element | null {
   const membership = medplum.getProjectMembership();
   const hasScriptSure = hasScriptSureIdentifier(membership);
   const hasBilling = project?.features?.includes('billing') ?? false;
+  const caremate = ehrFeatures.encounterWorkspace === 'caremate';
+  const hideInbox = caremate;
 
   const [shlOpened, shlHandlers] = useDisclosure(false);
 
@@ -114,24 +124,28 @@ export function App(): JSX.Element | null {
       label: 'New Patient Intake',
       leftSection: <IconUserPlus size={16} color="var(--mantine-color-dimmed)" />,
     },
-    {
-      id: 'action-new-message',
-      href: '/Communication/new',
-      label: 'New Message',
-      leftSection: <IconMail size={16} color="var(--mantine-color-dimmed)" />,
-    },
-    {
-      id: 'action-new-task',
-      href: '/Task/new',
-      label: 'New Task',
-      leftSection: <IconClipboardCheck size={16} color="var(--mantine-color-dimmed)" />,
-    },
-    {
-      id: 'action-send-fax',
-      href: '/Fax/Communication/new',
-      label: 'Send a Fax',
-      leftSection: <IconPrinter size={16} color="var(--mantine-color-dimmed)" />,
-    },
+    ...(!hideInbox
+      ? [
+          {
+            id: 'action-new-message',
+            href: '/Communication/new',
+            label: 'New Message',
+            leftSection: <IconMail size={16} color="var(--mantine-color-dimmed)" />,
+          },
+          {
+            id: 'action-new-task',
+            href: '/Task/new',
+            label: 'New Task',
+            leftSection: <IconClipboardCheck size={16} color="var(--mantine-color-dimmed)" />,
+          },
+          {
+            id: 'action-send-fax',
+            href: '/Fax/Communication/new',
+            label: 'Send a Fax',
+            leftSection: <IconPrinter size={16} color="var(--mantine-color-dimmed)" />,
+          },
+        ]
+      : []),
   ];
 
   if (medplum.isLoading()) {
@@ -150,41 +164,47 @@ export function App(): JSX.Element | null {
           ? [
               {
                 links: [
-                  { icon: <IconBook2 />, label: 'Spaces', href: '/Spaces/Communication' },
+                  ...(caremate
+                    ? [{ icon: <IconLayoutDashboard />, label: 'Dashboard', href: '/dashboard' }]
+                    : [{ icon: <IconBook2 />, label: 'Spaces', href: '/Spaces/Communication' }]),
                   {
                     icon: <IconUsers />,
                     label: 'Patients',
-                    href: '/Patient?_count=20&_fields=name,email,gender&_sort=-_lastUpdated',
+                    href: PATIENT_HOME,
                   },
                   { icon: <IconCalendarEvent />, label: 'Schedule', href: `/Calendar/Schedule` },
-                  {
-                    icon: <IconMail />,
-                    label: 'Messages',
-                    href: `/Communication?status=in-progress`,
-                    notificationCount: {
-                      resourceType: 'Communication',
-                      countCriteria:
-                        'status=in-progress&_has:Communication:part-of:_id:not=null&identifier:not=ai-message-topic&_summary=count',
-                      subscriptionCriteria: `Communication?status=in-progress&_has:Communication:part-of:_id:not=null&identifier:not=ai-message-topic`,
-                    },
-                  },
-                  {
-                    icon: <IconClipboardCheck />,
-                    label: 'Tasks',
-                    href: `/Task?owner=${getReferenceString(profile)}&_sort=-_lastUpdated&status=requested,ready,received,accepted,in-progress,draft`,
-                    notificationCount: {
-                      resourceType: 'Task',
-                      countCriteria: `owner=${getReferenceString(profile)}&status=requested,ready,received,accepted,in-progress,draft&_summary=count`,
-                      subscriptionCriteria: `Task?owner=${getReferenceString(profile)}&status=requested,ready,received,accepted,in-progress,draft`,
-                    },
-                  },
-                  { icon: <IconPrinter />, label: 'Faxes', href: '/Fax/Communication' },
+                  ...(!hideInbox
+                    ? [
+                        {
+                          icon: <IconMail />,
+                          label: 'Messages',
+                          href: `/Communication?status=in-progress`,
+                          notificationCount: {
+                            resourceType: 'Communication' as const,
+                            countCriteria:
+                              'status=in-progress&_has:Communication:part-of:_id:not=null&identifier:not=ai-message-topic&_summary=count',
+                            subscriptionCriteria: `Communication?status=in-progress&_has:Communication:part-of:_id:not=null&identifier:not=ai-message-topic`,
+                          },
+                        },
+                        {
+                          icon: <IconClipboardCheck />,
+                          label: 'Tasks',
+                          href: `/Task?owner=${getReferenceString(profile)}&_sort=-_lastUpdated&status=requested,ready,received,accepted,in-progress,draft`,
+                          notificationCount: {
+                            resourceType: 'Task' as const,
+                            countCriteria: `owner=${getReferenceString(profile)}&status=requested,ready,received,accepted,in-progress,draft&_summary=count`,
+                            subscriptionCriteria: `Task?owner=${getReferenceString(profile)}&status=requested,ready,received,accepted,in-progress,draft`,
+                          },
+                        },
+                        { icon: <IconPrinter />, label: 'Faxes', href: '/Fax/Communication' },
+                      ]
+                    : []),
                 ],
               },
               {
                 title: 'Quick Links',
                 links: [
-                  ...(!setupDismissed
+                  ...(!setupDismissed && !hideInbox
                     ? [
                         {
                           icon: <IconSettingsAutomation />,
@@ -195,7 +215,7 @@ export function App(): JSX.Element | null {
                       ]
                     : []),
                   { icon: <IconUserPlus />, label: 'New Patient', href: '/onboarding' },
-                  { icon: <IconApps />, label: 'Integrations', href: '/integrations' },
+                  ...(!caremate ? [{ icon: <IconApps />, label: 'Integrations', href: '/integrations' }] : []),
                   ...(hasBilling
                     ? [{ icon: <IconReceipt2 />, label: 'Billing Settings', href: '/Settings/Billing' }]
                     : []),
@@ -232,7 +252,11 @@ export function App(): JSX.Element | null {
         <Routes>
           {profile ? (
             <>
-              <Route path="/getstarted" element={<GetStartedPage />} />
+              {caremate && <Route path="/dashboard" element={<DashboardPage />} />}
+              <Route
+                path="/getstarted"
+                element={caremate ? <Navigate to="/dashboard" replace /> : <GetStartedPage />}
+              />
               <Route path="/Spaces/Communication" element={<SpacesPage />}>
                 <Route index element={<SpacesPage />} />
                 <Route path=":topicId" element={<SpacesPage />} />
@@ -240,20 +264,37 @@ export function App(): JSX.Element | null {
               <Route
                 path="/"
                 element={
-                  <Navigate
-                    to={
-                      setupDismissed
-                        ? '/Patient?_count=20&_fields=name,email,gender&_sort=-_lastUpdated'
-                        : '/getstarted'
-                    }
-                    replace
-                  />
+                  <Navigate to={caremate ? '/dashboard' : setupDismissed ? PATIENT_HOME : '/getstarted'} replace />
                 }
               />
-              <Route path="/Patient/new" element={<ResourceCreatePage />} />
+              <Route
+                path="/Patient/new"
+                element={
+                  ehrFeatures.patientRegistration === 'caremate' ? (
+                    <Navigate to="/onboarding" replace />
+                  ) : (
+                    <ResourceCreatePage />
+                  )
+                }
+              />
               <Route path="/Patient/:patientId" element={<PatientPage />}>
-                <Route path="Encounter" element={<EncountersPage />} />
-                <Route path="Encounter/:encounterId/Task?/:taskId?" element={<EncountersPage />} />
+                {ehrFeatures.encounterWorkspace === 'caremate' ? (
+                  <>
+                    <Route path="Encounter" element={<EncounterListPage />} />
+                    <Route path="Encounter/:encounterId/*" element={<EncounterRedirect />} />
+                  </>
+                ) : (
+                  <>
+                    <Route path="Encounter" element={<EncountersPage />} />
+                    <Route path="Encounter/:encounterId/Task?/:taskId?" element={<EncountersPage />} />
+                  </>
+                )}
+                {ehrFeatures.encounterWorkspace === 'caremate' && (
+                  <>
+                    <Route path="visit/new" element={<StartVisitPage />} />
+                    <Route path="visit/:encounterId" element={<VisitWorkspace />} />
+                  </>
+                )}
                 <Route path="edit" element={<EditTab />} />
                 <Route path="Communication" element={<CommunicationTab />} />
                 <Route path="Communication/:messageId" element={<CommunicationTab />} />
@@ -283,7 +324,10 @@ export function App(): JSX.Element | null {
                   <Route path="edit" element={<ResourceEditPage />} />
                   <Route path="history" element={<ResourceHistoryPage />} />
                 </Route>
-                <Route path="" element={<TimelineTab />} />
+                <Route
+                  path=""
+                  element={ehrFeatures.encounterWorkspace === 'caremate' ? <VisitHome /> : <TimelineTab />}
+                />
               </Route>
               <Route path="/Communication" element={<MessagesPage />}>
                 <Route index element={<MessagesPage />} />
@@ -299,7 +343,10 @@ export function App(): JSX.Element | null {
               <Route path="/Fax/Communication/new" element={<FaxPage />} />
               <Route path="/Fax/Communication/:faxId" element={<FaxPage />} />
               <Route path="/Fax/Communication/:faxId/new" element={<FaxPage />} />
-              <Route path="/onboarding" element={<IntakeFormPage />} />
+              <Route
+                path="/onboarding"
+                element={ehrFeatures.patientRegistration === 'caremate' ? <OnboardingPage /> : <IntakeFormPage />}
+              />
               <Route path="/Calendar/Schedule" element={<SchedulePage />} />
               <Route path="/Calendar/Schedule/:id" element={<SchedulePage />} />
               <Route path="/Calendar/Schedule/:id/settings" element={<ScheduleSettingsPage />} />

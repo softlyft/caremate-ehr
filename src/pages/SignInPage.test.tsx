@@ -90,7 +90,7 @@ describe('SignInPage', () => {
       fireEvent.click(submitButton);
     });
 
-    // After successful sign-in, user is redirected to /getstarted
-    expect(await screen.findByText('Get Started with Medplum Provider')).toBeInTheDocument();
+    expect(screen.queryByText('Get Started with Medplum Provider')).not.toBeInTheDocument();
+    expect(await screen.findByText('Clinic today')).toBeInTheDocument();
   });
 });

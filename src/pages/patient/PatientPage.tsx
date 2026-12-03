@@ -15,6 +15,9 @@ import {
 import type { JSX } from 'react';
 import { useCallback, useMemo, useState } from 'react';
 import { Outlet, useNavigate } from 'react-router';
+import { ehrFeatures } from '../../caremate/configuration/features';
+import { caremateSummarySections } from '../../caremate/encounter/summarySections';
+import { VisitBanner } from '../../caremate/encounter/VisitBanner';
 import { OrderLabsModal } from '../../components/labs/OrderLabsModal';
 import { usePharmacyDialog } from '../../components/pharmacy/usePharmacyDialog';
 import { useDoseSpotAccess } from '../../hooks/useDoseSpotAccess';
@@ -49,10 +52,12 @@ export function PatientPage(): JSX.Element {
 
   const sections = useMemo(
     () =>
-      getDefaultSections(() => setIsLabsModalOpen(true)).map((s) =>
-        s.key === 'pharmacies' ? createPharmaciesSection(PharmacyDialogComponent) : s
-      ),
-    [setIsLabsModalOpen, PharmacyDialogComponent]
+      ehrFeatures.encounterWorkspace === 'caremate'
+        ? caremateSummarySections
+        : getDefaultSections(() => setIsLabsModalOpen(true)).map((s) =>
+            s.key === 'pharmacies' ? createPharmaciesSection(PharmacyDialogComponent) : s
+          ),
+    [PharmacyDialogComponent]
   );
 
   if (outcome && !isOk(outcome)) {
@@ -102,6 +107,7 @@ export function PatientPage(): JSX.Element {
             </ScrollArea>
           </Paper>
           <div className={classes.contentBody}>
+            {ehrFeatures.encounterWorkspace === 'caremate' && <VisitBanner patientId={patientId} />}
             <Outlet />
           </div>
         </div>

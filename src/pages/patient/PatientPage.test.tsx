@@ -65,10 +65,12 @@ describe('PatientPage', () => {
       expect(screen.getByText('Timeline')).toBeInTheDocument();
     });
 
-    // Check for some key tabs
-    expect(screen.getByText('Visits')).toBeInTheDocument();
-    expect(screen.getByText('Tasks')).toBeInTheDocument();
-    expect(screen.getByText('Meds')).toBeInTheDocument();
+    expect(screen.getByText('Encounter')).toBeInTheDocument();
+    expect(screen.getByText('Documents')).toBeInTheDocument();
+    expect(screen.queryByText('Visits')).not.toBeInTheDocument();
+    expect(screen.queryByText('Tasks')).not.toBeInTheDocument();
+    expect(screen.queryByText('Meds')).not.toBeInTheDocument();
+    expect(screen.queryByText('Orders')).not.toBeInTheDocument();
   });
 
   test('does not render an Edit tab (profile editing moved to the summary header menu)', async () => {
